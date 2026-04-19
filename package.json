@@ -28,14 +28,14 @@
     "SKILL.md",
     "multi-agent"
   ],
-  "author": "Iori Fuseya",
+  "author": "yuziri-open",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/iorifuseya/claude-md-lint.git"
+    "url": "https://github.com/yuziri-open/claude-md-lint.git"
   },
-  "homepage": "https://github.com/iorifuseya/claude-md-lint#readme",
+  "homepage": "https://github.com/yuziri-open/claude-md-lint#readme",
   "bugs": {
-    "url": "https://github.com/iorifuseya/claude-md-lint/issues"
+    "url": "https://github.com/yuziri-open/claude-md-lint/issues"
   }
 }

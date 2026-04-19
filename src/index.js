@@ -29,15 +29,15 @@ const pkgPath = join(__dirname, '../package.json');
 const VERSION = JSON.parse(readFileSync(pkgPath, 'utf8')).version;
 
 /**
- * lint 実行のメイン関数
- * @param {string} targetPath   対象ディレクトリまたはファイルパス
- * @param {object} options      CLIオプション
+ * Main entry function for running lint
+ * @param {string} targetPath   target directory or file path
+ * @param {object} options      CLI options
  * @returns {Promise<LintResult>}
  */
 export async function run(targetPath, options = {}) {
   const absTarget = resolve(targetPath);
 
-  // 対象が存在するか確認
+  // Verify the target exists
   if (!existsSync(absTarget)) {
     throw new Error(`Path not found: ${absTarget}`);
   }
@@ -45,7 +45,7 @@ export async function run(targetPath, options = {}) {
   const isFile = statSync(absTarget).isFile();
   const rootDir = isFile ? dirname(absTarget) : absTarget;
 
-  // ファイルスキャン
+  // Scan for files
   let scanResults;
   if (isFile) {
     scanResults = scanFile(absTarget);
@@ -68,17 +68,17 @@ export async function run(targetPath, options = {}) {
     return result;
   }
 
-  // 検出されたエージェント名リスト（権限チェック用）
+  // List of discovered agent names (used for permission checks)
   const knownAgents = extractKnownAgentNames(scanResults);
 
-  // 各ファイルを lint
+  // Lint each file
   const fileResults = [];
   for (const scanResult of scanResults) {
     const fileResult = await lintFile(scanResult, rootDir, knownAgents, options);
     fileResults.push(fileResult);
   }
 
-  // サマリー集計
+  // Aggregate summary
   const summary = {
     files: fileResults.length,
     errors: 0,
@@ -100,7 +100,7 @@ export async function run(targetPath, options = {}) {
     summary,
   };
 
-  // フォーマット出力
+  // Formatted output
   if (options.format === 'json') {
     formatJson(result, rootDir);
   } else {
@@ -111,7 +111,7 @@ export async function run(targetPath, options = {}) {
 }
 
 /**
- * 単一ファイルの lint を実行
+ * Run lint on a single file
  */
 async function lintFile(scanResult, rootDir, knownAgents, options) {
   const { path: filePath, type } = scanResult;
@@ -135,14 +135,14 @@ async function lintFile(scanResult, rootDir, knownAgents, options) {
 
   const issues = [];
 
-  // 1. 構造チェック
+  // 1. Structure checks
   switch (type) {
     case 'claude':
       issues.push(...checkClaudeStructure(parsed));
       break;
     case 'agents':
       issues.push(...checkAgentsStructure(parsed));
-      // エージェントファイルではspawn権限チェックも実行
+      // Also run spawn permission checks for agent files
       issues.push(...checkPermissions(parsed, knownAgents));
       break;
     case 'skill':
@@ -152,17 +152,17 @@ async function lintFile(scanResult, rootDir, knownAgents, options) {
       issues.push(...checkAgentDefStructure(parsed));
       break;
     default:
-      // unknown type: 基本チェックのみ
+      // unknown type: basic checks only
       break;
   }
 
-  // 2. パス参照チェック（全ファイル共通）
+  // 2. Path reference checks (all file types)
   issues.push(...checkPaths(parsed.pathRefs, filePath, rootDir));
 
-  // 3. 統計情報（全ファイル共通）
+  // 3. Statistics (all file types)
   issues.push(...generateStats(parsed));
 
-  // issueを severity 順にソート（error > warn > info）
+  // Sort issues by severity (error > warn > info)
   const severityOrder = { error: 0, warn: 1, info: 2 };
   issues.sort((a, b) => {
     const so = (severityOrder[a.severity] ?? 3) - (severityOrder[b.severity] ?? 3);
@@ -179,19 +179,19 @@ async function lintFile(scanResult, rootDir, knownAgents, options) {
 }
 
 /**
- * スキャン結果からエージェント名を抽出
- * ファイル名（.claude/agents/xxx.md）から名前を抜く
+ * Extract agent names from scan results
+ * Derive names from filenames under .claude/agents/xxx.md
  */
 function extractKnownAgentNames(scanResults) {
   const names = [];
   for (const r of scanResults) {
     const parts = r.path.replace(/\\/g, '/').split('/');
     const fileName = parts[parts.length - 1].replace('.md', '');
-    // .claude/agents/ 配下のファイル名をエージェント名として登録
+    // Register filenames under .claude/agents/ as agent names
     if (parts.includes('agents') && fileName !== 'AGENTS') {
       names.push(fileName);
     }
-    // agents/ ディレクトリ配下の AGENTS.md の親ディレクトリ名も登録
+    // Also register the parent directory name of AGENTS.md under agents/
     if (fileName === 'AGENTS') {
       const parentDir = parts[parts.length - 2];
       if (parentDir && parentDir !== 'workspace' && parentDir !== '.') {

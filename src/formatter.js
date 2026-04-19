@@ -19,7 +19,7 @@ const SEVERITY_PREFIX = {
 };
 
 /**
- * テキスト形式で出力
+ * Output results in text format
  * @param {LintResult} result
  * @param {string} rootDir
  * @param {object} options
@@ -73,7 +73,7 @@ export function formatText(result, rootDir, options = {}) {
     console.log('');
   }
 
-  // サマリー
+  // Summary
   const s = result.summary;
   const statusIcon = s.errors > 0 ? c.red('FAIL') : (s.warnings > 0 ? c.yellow('WARN') : c.green('OK'));
   console.log(`Summary: ${statusIcon}`);
@@ -85,7 +85,7 @@ export function formatText(result, rootDir, options = {}) {
 }
 
 /**
- * JSON形式で出力
+ * Output results in JSON format
  * @param {LintResult} result
  * @param {string} rootDir
  * @returns {void}
@@ -114,7 +114,7 @@ export function formatJson(result, rootDir) {
 }
 
 /**
- * 安全な相対パス取得（失敗したらフルパスを返す）
+ * Get relative path safely (return full path on failure)
  */
 function safeRelative(from, to) {
   try {
@@ -124,7 +124,7 @@ function safeRelative(from, to) {
   }
 }
 
-// カラーヘルパー（ANSIエスケープ）
+// Color helpers (ANSI escape codes)
 const colors = {
   red: s => `\x1b[31m${s}\x1b[0m`,
   green: s => `\x1b[32m${s}\x1b[0m`,

@@ -13,10 +13,10 @@ import { existsSync } from 'fs';
 import { resolve, join, isAbsolute, dirname } from 'path';
 
 /**
- * パス参照チェックを実行
- * @param {PathRef[]} pathRefs   parser.js で抽出したパス参照
- * @param {string}   filePath   対象ファイルの絶対パス
- * @param {string}   rootDir    プロジェクトルートの絶対パス
+ * Run path reference checks
+ * @param {PathRef[]} pathRefs   path references extracted by parser.js
+ * @param {string}   filePath   absolute path of the target file
+ * @param {string}   rootDir    absolute path of the project root
  * @returns {Issue[]}
  */
 export function checkPaths(pathRefs, filePath, rootDir) {
@@ -26,10 +26,10 @@ export function checkPaths(pathRefs, filePath, rootDir) {
   for (const ref of pathRefs) {
     const { path: refPath, rawPath, line, source } = ref;
 
-    // チェック対象外のパターン
+    // Skip patterns that should not be checked
     if (shouldSkip(refPath)) continue;
 
-    // パスを解決（絶対パス / プロジェクトルート相対 / ファイル相対の順で試す）
+    // Resolve path (try absolute / project-root-relative / file-relative in order)
     const candidates = resolveCandidates(refPath, fileDir, rootDir);
     const exists = candidates.some(p => existsSync(p));
 
@@ -45,7 +45,7 @@ export function checkPaths(pathRefs, filePath, rootDir) {
     }
   }
 
-  // 統計情報
+  // Summary statistics
   const broken = issues.length;
   const total = pathRefs.filter(r => !shouldSkip(r.path)).length;
   if (total > 0) {
@@ -61,48 +61,48 @@ export function checkPaths(pathRefs, filePath, rootDir) {
 }
 
 /**
- * スキップすべきパスパターン
+ * Path patterns that should be skipped
  */
 function shouldSkip(refPath) {
   if (!refPath) return true;
-  // プレースホルダ（YYYY-MM-DD、{xxx}、YOUR_xxx、example 等）
+  // Placeholders (YYYY-MM-DD, {xxx}, YOUR_xxx, example, etc.)
   if (refPath.includes('YOUR_') || refPath.includes('example') || refPath.includes('...')) return true;
   if (/YYYY|MM-DD|\{[^}]+\}/.test(refPath)) return true;
-  // タスク名・クライアント名などの日本語プレースホルダ
-  if (/タスク名|クライアント名|カテゴリ|シリーズ名/.test(refPath)) return true;
+  // Generic placeholder segments (task-name, client-name, etc.)
+  if (/task-name|client-name|category|series-name/.test(refPath)) return true;
   // URL
   if (refPath.startsWith('http://') || refPath.startsWith('https://')) return true;
-  // localhost URLパス（APIエンドポイント等）
+  // localhost URL paths (API endpoints, etc.)
   if (/^\/api\//.test(refPath) || /localhost/.test(refPath)) return true;
-  // アンカーのみ
+  // Anchor-only references
   if (refPath.startsWith('#')) return true;
-  // 環境変数的な記述
+  // Environment variable references
   if (refPath.startsWith('$') || refPath.startsWith('%')) return true;
-  // 拡張子なし短文（コマンドフラグ等）
+  // Short strings without extension (command flags, etc.)
   if (!refPath.includes('/') && !refPath.includes('\\') && !/\.[a-zA-Z]{1,6}$/.test(refPath)) return true;
-  // 明らかにコードスニペット（カッコ含む等）
+  // Clearly a code snippet (contains brackets, etc.)
   if (/[(){}[\]<>]/.test(refPath)) return true;
-  // node_modules など
+  // node_modules and similar
   if (refPath.includes('node_modules')) return true;
-  // パイプ区切りのテーブルセル（Markdown tableの誤検出）
+  // Pipe-delimited table cells (false positive from Markdown tables)
   if (refPath.includes(' | ') || refPath.includes('|')) return true;
-  // スペース含みかつ拡張子なし（コマンド行の誤検出）
+  // Contains spaces but no extension (false positive from command lines)
   if (refPath.includes(' ') && !/\.[a-zA-Z]{1,6}$/.test(refPath)) return true;
   return false;
 }
 
 /**
- * パス候補を複数生成して返す
- * 絶対パス → プロジェクトルート相対 → ファイル相対 の順に試す
+ * Generate multiple path candidates to check
+ * Try in order: absolute path → project-root-relative → file-relative
  */
 function resolveCandidates(refPath, fileDir, rootDir) {
   const normalized = refPath.replace(/\\/g, '/');
   const candidates = [];
 
   if (isAbsolute(refPath)) {
-    // 絶対パスをそのまま
+    // Use absolute path as-is
     candidates.push(refPath);
-    // Windowsドライブレター付きの場合も変換して試す
+    // Also try converting Windows drive-letter paths
     candidates.push(refPath.replace(/\\/g, '/'));
   } else {
     // Relative to project root

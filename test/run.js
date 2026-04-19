@@ -1,7 +1,7 @@
 /**
  * test/run.js
- * 目的: claude-md-lint の基本動作テスト
- * 作成: 2026-04-19
+ * Purpose: Basic functionality tests for claude-md-lint
+ * Created: 2026-04-19
  */
 
 import { run } from '../src/index.js';
@@ -31,14 +31,14 @@ function assert(condition, message) {
 
 console.log('Running claude-md-lint tests...\n');
 
-// Test 1: 有効なCLAUDE.mdはエラーなし
+// Test 1: A valid CLAUDE.md produces no errors
 await test('Valid CLAUDE.md has no errors', async () => {
   const result = await run(join(__dirname, 'fixtures/valid-claude.md'), { format: 'text' });
   const errorCount = result.files[0].issues.filter(i => i.severity === 'error').length;
   assert(errorCount === 0, `Expected 0 errors, got ${errorCount}`);
 });
 
-// Test 2: 壊れたパス参照を検出
+// Test 2: Broken path references are detected
 await test('Broken path references are detected as errors', async () => {
   const result = await run(join(__dirname, 'fixtures/broken-paths.md'), { format: 'text' });
   const errors = result.files[0].issues.filter(i => i.severity === 'error');
@@ -46,7 +46,7 @@ await test('Broken path references are detected as errors', async () => {
   assert(brokenPathErrors.length >= 1, `Expected at least 1 broken path error, got ${brokenPathErrors.length}`);
 });
 
-// Test 3: JSON出力が有効なJSONを返す
+// Test 3: JSON output returns a valid JSON structure
 await test('JSON format output is valid JSON structure', async () => {
   const result = await run(join(__dirname, 'fixtures/valid-claude.md'), { format: 'json' });
   assert(result.version, 'Missing version');
@@ -56,7 +56,7 @@ await test('JSON format output is valid JSON structure', async () => {
   assert(typeof result.summary.errors === 'number', 'summary.errors should be number');
 });
 
-// Test 4: summary の数値が一致
+// Test 4: Summary counts match actual issue counts
 await test('Summary counts match actual issues', async () => {
   const result = await run(join(__dirname, 'fixtures/broken-paths.md'), { format: 'text' });
   let actualErrors = 0, actualWarns = 0, actualInfo = 0;

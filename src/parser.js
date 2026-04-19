@@ -12,8 +12,8 @@ import MarkdownIt from 'markdown-it';
 const md = new MarkdownIt({ html: true, linkify: false });
 
 /**
- * ファイルを読み込み、解析結果を返す
- * @param {string} filePath 絶対パス
+ * Read a file and return the parsed result
+ * @param {string} filePath absolute path
  * @returns {ParseResult}
  */
 export function parseFile(filePath) {
@@ -40,7 +40,7 @@ export function parseFile(filePath) {
 }
 
 /**
- * 見出しセクションを抽出
+ * Extract heading sections
  */
 function extractSections(tokens, lines) {
   const sections = [];
@@ -60,12 +60,12 @@ function extractSections(tokens, lines) {
 }
 
 /**
- * パス参照を抽出する
- * 対象パターン:
- *   1. バッククォート内のパス: `path/to/file`
- *   2. Markdownリンク: [text](path)
- *   3. path: フィールド（YAML-like行）
- *   4. → path 形式
+ * Extract path references
+ * Target patterns:
+ *   1. Backtick-enclosed paths: `path/to/file`
+ *   2. Markdown links: [text](path)
+ *   3. path: field (YAML-like lines)
+ *   4. → path format
  */
 function extractPathReferences(raw, lines) {
   const refs = [];
@@ -75,7 +75,7 @@ function extractPathReferences(raw, lines) {
     const key = `${path}:${lineNum}`;
     if (seen.has(key)) return;
     seen.add(key);
-    // パスらしいものだけ登録（拡張子あり or スラッシュ/バックスラッシュ含む）
+    // Only register path-like strings (has extension or contains slash/backslash)
     if (isLikelyFilePath(path)) {
       refs.push({ path: normalizePath(path), rawPath: path, line: lineNum, source });
     }
@@ -84,7 +84,7 @@ function extractPathReferences(raw, lines) {
   lines.forEach((line, idx) => {
     const lineNum = idx + 1;
 
-    // バッククォート: `path/to/file` or `C:\path\to`
+    // Backtick: `path/to/file` or `C:\path\to`
     const backtickMatches = line.matchAll(/`([^`]+)`/g);
     for (const m of backtickMatches) {
       addRef(m[1], lineNum, 'backtick');
@@ -93,19 +93,19 @@ function extractPathReferences(raw, lines) {
     // Markdown link: [text](./path/to/file)
     const linkMatches = line.matchAll(/\[([^\]]*)\]\(([^)]+)\)/g);
     for (const m of linkMatches) {
-      const href = m[2].split('#')[0]; // アンカー除去
+      const href = m[2].split('#')[0]; // strip anchor
       if (href && !href.startsWith('http') && !href.startsWith('mailto:')) {
         addRef(href, lineNum, 'link');
       }
     }
 
-    // path: value 形式
+    // path: value format
     const pathFieldMatch = line.match(/^\s*(?:path|file|source|dest|output)\s*:\s*(.+)$/i);
     if (pathFieldMatch) {
       addRef(pathFieldMatch[1].trim(), lineNum, 'field');
     }
 
-    // → path/to/file 形式（エージェント定義でよく使う）
+    // → path/to/file format (commonly used in agent definitions)
     const arrowMatch = line.match(/→\s*(`?)([^\s`]+\.(md|js|ts|json|py|sh|txt|yaml|yml))(`?)/i);
     if (arrowMatch) {
       addRef(arrowMatch[2], lineNum, 'arrow');
@@ -116,7 +116,7 @@ function extractPathReferences(raw, lines) {
 }
 
 /**
- * テーブルを抽出（権限テーブル検出用）
+ * Extract tables (used for permission table detection)
  */
 function extractTables(tokens, lines) {
   const tables = [];
@@ -136,7 +136,7 @@ function extractTables(tokens, lines) {
       tables.push({ line: tableStart, headers, rows });
       inTable = false;
     } else if (inTable && tok.type === 'thead_open') {
-      // 次のtr内のthを収集
+      // collect th elements in the next tr
     } else if (inTable && tok.type === 'inline') {
       const parent = tokens[i - 1];
       if (parent && parent.type === 'th_open') {
@@ -149,7 +149,7 @@ function extractTables(tokens, lines) {
       }
     } else if (inTable && tok.type === 'tr_open') {
       const parent = tokens[i - 1];
-      // tbody内のtrだけrow追加
+      // only add rows for tr elements inside tbody
       if (parent && parent.type !== 'thead_open') {
         rows.push([]);
       }
@@ -160,7 +160,7 @@ function extractTables(tokens, lines) {
 }
 
 /**
- * 画像参照を抽出
+ * Extract image references
  */
 function extractImages(tokens) {
   const images = [];
@@ -180,7 +180,7 @@ function extractImages(tokens) {
 }
 
 /**
- * コードブロックを抽出
+ * Extract code blocks
  */
 function extractCodeBlocks(tokens) {
   const blocks = [];
@@ -197,26 +197,26 @@ function extractCodeBlocks(tokens) {
 }
 
 /**
- * パスらしいかを判定
- * - 拡張子を持つ、またはスラッシュ/バックスラッシュを含む
- * - URLではない
- * - 短すぎない（2文字以上）
+ * Determine whether a string looks like a file path
+ * - has a file extension, or contains slash/backslash
+ * - not a URL
+ * - not too short (2+ characters)
  */
 function isLikelyFilePath(str) {
   if (!str || str.length < 2) return false;
   if (str.startsWith('http://') || str.startsWith('https://')) return false;
   if (str.startsWith('#')) return false;
-  // コマンド例は除外
+  // Exclude command examples
   if (/^(npm|node|npx|git|cd|ls|mkdir|cp|mv|rm|echo|cat|curl|wget)\s/.test(str)) return false;
-  // 拡張子あり
+  // has extension
   if (/\.[a-zA-Z0-9]{1,6}$/.test(str)) return true;
-  // スラッシュ含む（ディレクトリ参照）
+  // contains slash (directory reference)
   if (/[/\\]/.test(str) && str.length > 3) return true;
   return false;
 }
 
 /**
- * パスをUnix形式に正規化（比較用）
+ * Normalize path to Unix format (for comparison)
  */
 function normalizePath(p) {
   return p.replace(/\\/g, '/').trim();

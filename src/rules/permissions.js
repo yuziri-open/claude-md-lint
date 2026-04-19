@@ -10,19 +10,19 @@
  */
 
 /**
- * spawn権限テーブルとエージェント定義の整合性チェック
+ * Validate consistency between spawn permission tables and agent definitions
  * @param {ParseResult} parsed
- * @param {string[]}    knownAgents  スキャンで検出されたエージェント名のリスト
+ * @param {string[]}    knownAgents  list of agent names discovered during scanning
  * @returns {Issue[]}
  */
 export function checkPermissions(parsed, knownAgents = []) {
   const issues = [];
   const { tables, sections, raw } = parsed;
 
-  // spawn権限テーブルを検出
+  // Detect spawn permission table
   const spawnTable = findSpawnTable(tables, raw);
   if (!spawnTable) {
-    // spawn権限テーブルが存在しない場合はスキップ（info のみ）
+    // No spawn permission table found — skip (info only)
     const hasSpawnMention = raw.toLowerCase().includes('spawn');
     if (hasSpawnMention) {
       issues.push({
@@ -36,10 +36,10 @@ export function checkPermissions(parsed, knownAgents = []) {
     return issues;
   }
 
-  // テーブルからエージェントと権限を抽出
+  // Extract agents and permissions from table
   const permissions = extractPermissions(spawnTable);
 
-  // 循環参照チェック
+  // Circular reference check
   const cycles = detectCycles(permissions);
   for (const cycle of cycles) {
     issues.push({
@@ -50,7 +50,7 @@ export function checkPermissions(parsed, knownAgents = []) {
     });
   }
 
-  // 未定義エージェントのチェック
+  // Check for undefined agents
   if (knownAgents.length > 0) {
     const defined = new Set(knownAgents.map(a => a.toLowerCase()));
     for (const agent of permissions.keys()) {
@@ -71,8 +71,8 @@ export function checkPermissions(parsed, knownAgents = []) {
 }
 
 /**
- * spawn権限テーブルを特定
- * ヘッダーに "agent" または "spawn" を含むテーブルを探す
+ * Identify the spawn permission table
+ * Look for a table whose headers contain "agent" or "spawn"
  */
 function findSpawnTable(tables, raw) {
   for (const table of tables) {
@@ -82,7 +82,7 @@ function findSpawnTable(tables, raw) {
     }
   }
 
-  // テーブル解析がうまくいかない場合は生テキストから探す
+  // Fallback: extract from raw text if table parsing failed
   const spawnSection = extractSpawnFromRaw(raw);
   if (spawnSection) return spawnSection;
 
@@ -90,7 +90,7 @@ function findSpawnTable(tables, raw) {
 }
 
 /**
- * 生テキストからspawn情報を簡易抽出（テーブルパースが不完全な場合のフォールバック）
+ * Simple extraction of spawn info from raw text (fallback when table parsing is incomplete)
  */
 function extractSpawnFromRaw(raw) {
   const lines = raw.split('\n');
@@ -128,16 +128,16 @@ function parseTableRow(line) {
 }
 
 /**
- * テーブルからエージェント権限マップを構築
+ * Build agent permission map from table
  * Map<agentName, { canSpawn: string[], cannotSpawn: string[] }>
  */
 function extractPermissions(table) {
   const permissions = new Map();
   const headers = table.headers.map(h => h.toLowerCase());
 
-  const agentIdx = headers.findIndex(h => h.includes('agent') || h.includes('name') || h.includes('エージェント'));
-  const canSpawnIdx = headers.findIndex(h => h.includes('can spawn') || h.includes('spawn') || h.includes('委任'));
-  const cannotSpawnIdx = headers.findIndex(h => h.includes('cannot') || h.includes('禁止'));
+  const agentIdx = headers.findIndex(h => h.includes('agent') || h.includes('name'));
+  const canSpawnIdx = headers.findIndex(h => h.includes('can spawn') || h.includes('spawn'));
+  const cannotSpawnIdx = headers.findIndex(h => h.includes('cannot'));
 
   if (agentIdx === -1) return permissions;
 
@@ -160,7 +160,7 @@ function extractPermissions(table) {
 }
 
 /**
- * "agent1, agent2, @agent3" 形式のリストを配列に変換
+ * Convert a comma-separated list like "agent1, agent2, @agent3" to an array
  */
 function parseAgentList(str) {
   if (!str || str.trim() === '-' || str.trim() === 'none') return [];
@@ -168,7 +168,7 @@ function parseAgentList(str) {
 }
 
 /**
- * 循環参照を検出（DFS）
+ * Detect circular references (DFS)
  */
 function detectCycles(permissions) {
   const cycles = [];

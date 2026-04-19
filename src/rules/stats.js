@@ -5,7 +5,7 @@
  */
 
 /**
- * 統計情報の info issueを生成
+ * Generate info-level issues reporting file statistics
  * @param {ParseResult} parsed
  * @returns {Issue[]}
  */

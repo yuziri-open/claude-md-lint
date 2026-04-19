@@ -8,7 +8,7 @@ import { readdirSync, statSync, existsSync } from 'fs';
 import { join, resolve, sep } from 'path';
 
 /**
- * 対象ファイルのパターン定義
+ * Target file pattern definitions
  */
 const TARGET_PATTERNS = [
   // Root-level files
@@ -18,7 +18,7 @@ const TARGET_PATTERNS = [
 ];
 
 /**
- * 再帰スキャン対象のディレクトリ名（除外リスト）
+ * Directory names excluded from recursive scanning
  */
 const EXCLUDE_DIRS = new Set([
   'node_modules',
@@ -34,12 +34,12 @@ const EXCLUDE_DIRS = new Set([
 ]);
 
 /**
- * 対象ファイル名のセット（再帰スキャン用）
+ * Set of target filenames for recursive scanning
  */
 const TARGET_FILENAMES = new Set(['CLAUDE.md', 'AGENTS.md', 'SKILL.md']);
 
 /**
- * 単一ファイルのスキャン
+ * Scan a single file
  * @param {string} filePath
  * @returns {ScanResult[]}
  */
@@ -54,7 +54,7 @@ export function scanFile(filePath) {
 }
 
 /**
- * ディレクトリ内の対象ファイルを全て検出
+ * Detect all target files within a directory
  * @param {string} rootDir
  * @returns {ScanResult[]}
  */
@@ -64,9 +64,9 @@ export function scanDirectory(rootDir) {
     throw new Error(`Directory not found: ${absRoot}`);
   }
 
-  const found = new Map(); // path -> ScanResult（重複防止）
+  const found = new Map(); // path -> ScanResult (deduplication)
 
-  // 優先パターンを先に確認
+  // Check priority patterns first
   for (const { pattern, priority, type } of TARGET_PATTERNS) {
     const fullPath = join(absRoot, ...pattern.split('/'));
     if (existsSync(fullPath)) {
@@ -74,7 +74,7 @@ export function scanDirectory(rootDir) {
     }
   }
 
-  // .claude/agents/ ディレクトリのエージェント定義ファイル
+  // Agent definition files under .claude/agents/
   const agentsDir = join(absRoot, '.claude', 'agents');
   if (existsSync(agentsDir)) {
     try {
@@ -88,11 +88,11 @@ export function scanDirectory(rootDir) {
         }
       }
     } catch {
-      // 読み取れない場合はスキップ
+      // Skip if unreadable
     }
   }
 
-  // 再帰スキャン（深さ制限: 6）
+  // Recursive scan (depth limit: 6)
   const recursive = collectRecursive(absRoot, absRoot, 0, 6);
   for (const result of recursive) {
     if (!found.has(result.path)) {
@@ -100,12 +100,12 @@ export function scanDirectory(rootDir) {
     }
   }
 
-  // 優先度でソート
+  // Sort by priority
   return [...found.values()].sort((a, b) => a.priority - b.priority);
 }
 
 /**
- * 再帰的にファイルを収集
+ * Recursively collect files
  */
 function collectRecursive(rootDir, currentDir, depth, maxDepth) {
   if (depth > maxDepth) return [];
@@ -133,7 +133,7 @@ function collectRecursive(rootDir, currentDir, depth, maxDepth) {
       results.push(...collectRecursive(rootDir, fullPath, depth + 1, maxDepth));
     } else if (stat.isFile() && TARGET_FILENAMES.has(entry)) {
       const type = detectFileType(entry);
-      // priorityは深さに応じて変える（浅いほど高優先）
+      // Priority varies with depth (shallower = higher priority)
       results.push({ path: fullPath, type, priority: 10 + depth });
     }
   }
@@ -142,7 +142,7 @@ function collectRecursive(rootDir, currentDir, depth, maxDepth) {
 }
 
 /**
- * ファイル名からタイプを判定
+ * Determine file type from filename
  */
 function detectFileType(filename) {
   const lower = filename.toLowerCase();

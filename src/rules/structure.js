@@ -11,7 +11,7 @@ const AGENTS_MD_WARN_LINES = 500;
 const SKILL_MD_WARN_LINES = 150;
 
 /**
- * CLAUDE.md 構造チェック
+ * CLAUDE.md structure checks
  * @param {ParseResult} parsed
  * @returns {Issue[]}
  */
@@ -19,7 +19,7 @@ export function checkClaudeStructure(parsed) {
   const issues = [];
   const { sections, lineCount, raw } = parsed;
 
-  // ファイルサイズ警告
+  // File size warning
   if (lineCount > CLAUDE_MD_WARN_LINES) {
     issues.push({
       severity: 'warn',
@@ -30,7 +30,7 @@ export function checkClaudeStructure(parsed) {
     });
   }
 
-  // プロジェクト説明の存在確認（H1またはH2の最初の見出し）
+  // Check for project description (first H1 or H2 heading)
   const hasH1 = sections.some(s => s.level === 1);
   const hasH2 = sections.some(s => s.level === 2);
   if (!hasH1 && !hasH2) {
@@ -43,8 +43,8 @@ export function checkClaudeStructure(parsed) {
     });
   }
 
-  // 技術スタック情報の確認
-  const techKeywords = ['stack', 'tech', '技術', 'language', 'framework', 'node', 'python', 'typescript'];
+  // Check for technology stack information
+  const techKeywords = ['stack', 'tech', 'language', 'framework', 'node', 'python', 'typescript'];
   const hasTechSection = sections.some(s =>
     techKeywords.some(kw => s.title.toLowerCase().includes(kw))
   );
@@ -59,8 +59,8 @@ export function checkClaudeStructure(parsed) {
     });
   }
 
-  // コーディング規約セクションの確認
-  const styleKeywords = ['coding', 'convention', 'style', 'ルール', '規約', '禁止', 'forbidden', 'rule'];
+  // Check for coding conventions section
+  const styleKeywords = ['coding', 'convention', 'style', 'forbidden', 'rule'];
   const hasStyleSection = sections.some(s =>
     styleKeywords.some(kw => s.title.toLowerCase().includes(kw))
   );
@@ -78,7 +78,7 @@ export function checkClaudeStructure(parsed) {
 }
 
 /**
- * AGENTS.md 構造チェック
+ * AGENTS.md structure checks
  * @param {ParseResult} parsed
  * @returns {Issue[]}
  */
@@ -86,7 +86,7 @@ export function checkAgentsStructure(parsed) {
   const issues = [];
   const { sections, tables, lineCount, raw } = parsed;
 
-  // ファイルサイズ警告
+  // File size warning
   if (lineCount > AGENTS_MD_WARN_LINES) {
     issues.push({
       severity: 'warn',
@@ -97,9 +97,9 @@ export function checkAgentsStructure(parsed) {
     });
   }
 
-  // エージェントロスター（一覧テーブル）の確認
+  // Check for agent roster (listing table)
   const hasRoster = tables.length > 0 ||
-    ['agent roster', 'agent list', 'エージェント', 'agents', '@'].some(kw =>
+    ['agent roster', 'agent list', 'agents', '@'].some(kw =>
       raw.toLowerCase().includes(kw)
     );
   if (!hasRoster) {
@@ -112,8 +112,8 @@ export function checkAgentsStructure(parsed) {
     });
   }
 
-  // ワークフロー/フロー定義の確認
-  const flowKeywords = ['workflow', 'flow', 'フロー', 'process', 'phase', '手順'];
+  // Check for workflow/flow definitions
+  const flowKeywords = ['workflow', 'flow', 'process', 'phase'];
   const hasFlow = sections.some(s =>
     flowKeywords.some(kw => s.title.toLowerCase().includes(kw))
   ) || flowKeywords.some(kw => raw.toLowerCase().includes(kw));
@@ -127,8 +127,8 @@ export function checkAgentsStructure(parsed) {
     });
   }
 
-  // ファイルパス規約の確認
-  const pathKeywords = ['path', 'directory', 'folder', 'ディレクトリ', 'output', 'workspace'];
+  // Check for file path conventions
+  const pathKeywords = ['path', 'directory', 'folder', 'output', 'workspace'];
   const hasPathConventions = sections.some(s =>
     pathKeywords.some(kw => s.title.toLowerCase().includes(kw))
   );
@@ -146,7 +146,7 @@ export function checkAgentsStructure(parsed) {
 }
 
 /**
- * SKILL.md 構造チェック
+ * SKILL.md structure checks
  * @param {ParseResult} parsed
  * @returns {Issue[]}
  */
@@ -154,7 +154,7 @@ export function checkSkillStructure(parsed) {
   const issues = [];
   const { sections, lineCount, raw } = parsed;
 
-  // ファイルサイズ警告
+  // File size warning
   if (lineCount > SKILL_MD_WARN_LINES) {
     issues.push({
       severity: 'warn',
@@ -164,11 +164,11 @@ export function checkSkillStructure(parsed) {
     });
   }
 
-  // 目的/概要の確認
-  const purposeKeywords = ['purpose', '目的', 'overview', '概要', 'description', 'what'];
+  // Check for purpose/overview section
+  const purposeKeywords = ['purpose', 'overview', 'description', 'what'];
   const hasPurpose = sections.some(s =>
     purposeKeywords.some(kw => s.title.toLowerCase().includes(kw))
-  ) || raw.toLowerCase().includes('when to use') || raw.includes('使うとき') || raw.includes('使う場面');
+  ) || raw.toLowerCase().includes('when to use');
   if (!hasPurpose) {
     issues.push({
       severity: 'warn',
@@ -183,7 +183,7 @@ export function checkSkillStructure(parsed) {
 }
 
 /**
- * 汎用エージェント定義ファイルチェック（.claude/agents/*.md）
+ * Generic agent definition file check (.claude/agents/*.md)
  * @param {ParseResult} parsed
  * @returns {Issue[]}
  */
@@ -200,8 +200,8 @@ export function checkAgentDefStructure(parsed) {
     });
   }
 
-  // 役割定義の確認
-  const roleKeywords = ['role', 'identity', '役割', 'who', 'agent'];
+  // Check for role definition
+  const roleKeywords = ['role', 'identity', 'who', 'agent'];
   const hasRole = sections.some(s =>
     roleKeywords.some(kw => s.title.toLowerCase().includes(kw))
   ) || roleKeywords.slice(0, 3).some(kw => raw.toLowerCase().includes(kw));
