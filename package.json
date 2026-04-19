@@ -1,0 +1,41 @@
+{
+  "name": "claude-md-lint",
+  "version": "1.0.0",
+  "description": "Linter & validator for CLAUDE.md, AGENTS.md, and SKILL.md files",
+  "type": "module",
+  "bin": {
+    "claude-md-lint": "./bin/cli.js"
+  },
+  "main": "./src/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "commander": "^11.1.0",
+    "markdown-it": "^14.1.0"
+  },
+  "scripts": {
+    "test": "node test/run.js"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "agents",
+    "lint",
+    "validator",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "SKILL.md",
+    "multi-agent"
+  ],
+  "author": "Iori Fuseya",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iorifuseya/claude-md-lint.git"
+  },
+  "homepage": "https://github.com/iorifuseya/claude-md-lint#readme",
+  "bugs": {
+    "url": "https://github.com/iorifuseya/claude-md-lint/issues"
+  }
+}
